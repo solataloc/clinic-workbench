@@ -1,0 +1,97 @@
+<!-- ============================================================
+     固定骨架：顶栏 56 / 左导航 220 / 主内容自适应 / Drawer 480
+     灵犀不占位：右下角 56×56 圆形拟人助手（Rev9）+ 右侧滑入面板 420×(100vh-56)
+     三个角色是同一套 DOM 的三个视图，靠角色白名单重渲染
+     ============================================================ -->
+<header class="tb">
+    <!-- Rev8 · 窄屏导航抽屉入口：宽屏由 CSS 隐藏，≤991 露出 -->
+    <button class="tb-ic tb-menu" id="tbMenu" data-act="navToggle" aria-label="导航菜单"
+            aria-expanded="false" title="导航菜单"><svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="tb-brand">
+    <span class="tb-logo">医</span>
+    <span>医美 AI 数字员工平台</span>
+  </div>
+  <div class="tb-time" id="tbTime">--:--</div>
+  <!-- 搜索框（Rev7 改造 4）：真正能过滤当前屏列表，见 V.tbFilter。
+       宽度 400px 是设计上限（max-width），1424 视口下会被 flex 压到 ~400 以内，
+       不写死 width 是为了不出横向滚动条。 -->
+  <div class="tb-search-w">
+    <input class="tb-search" id="tbSearch" type="text" autocomplete="off" maxlength="40"
+           placeholder="搜索患者 / 订单 / 项目 / 日志" aria-label="搜索当前页面">
+  </div>
+  <button class="tb-ic" id="tbGear" data-act="tbGear" title="系统设置" aria-label="系统设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg></button>
+  <button class="tb-ic" id="tbBell" data-act="tbBell" title="待处理提醒" aria-label="待处理提醒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 3h16l-2-3Z"/><path d="M10 22h4"/></svg><i class="tb-ic-n" id="tbBellN" hidden>0</i></button>
+  <!-- data-pp：全局「点外关闭」看到它会跳过，否则点一下开了又被同一事件的冒泡关掉 -->
+  <div class="tb-pill" id="tbPill" data-pp="1">
+    <i class="tb-dot" id="tbDot" data-r="consultant"></i>
+    <b id="tbRole">咨询师</b>
+    <span class="tb-usr" id="tbUser">—</span>
+  </div>
+  <div class="tb-sw" id="tbSw">
+    <button data-role="consultant" data-on="1">咨询师台</button>
+    <button data-role="doctor">医生台</button>
+    <button data-role="director">院长台</button>
+  </div>
+  <button class="bt" id="tbPt" title="以客户视角查看他自己的档案、提醒与授权">患者端</button>
+  <button class="bt" id="tbLock" title="锁定后，刷新或分享链接都保持当前角色">锁定角色</button>
+  <!-- 头像：点开身份 / 角色切换浮层（与身份胶囊同一入口，不新增页面） -->
+  <button class="tb-ava" id="tbAva" data-pp="1" title="切换身份" aria-label="切换身份">林</button>
+</header>
+
+<div class="app">
+  <!-- 左导航（Rev7 改造 3）：上层 = 4 分组滚动列表，下层 = 用户卡常驻。
+       两段式而非 sticky：sticky 在有 padding 的滚动容器里会与 padding 打架。 -->
+  <nav class="nv" id="nav">
+    <div class="nv-list" id="nvList"></div>
+    <div class="nv-user" id="nvUser">
+      <div class="nv-user-ava" id="nvAva">—</div>
+      <div class="nv-user-i">
+        <div class="nv-user-n" id="nvName">—</div>
+        <div class="nv-user-r" id="nvRoleLine">—</div>
+      </div>
+    </div>
+  </nav>
+  <main class="mn" id="main"></main>
+  <div class="nv-mk" id="navMask"></div>
+  <!-- 灵犀为右下角悬浮头像，不占常驻宽度。
+       data-pp 让全局「点外关闭」跳过它，否则点一下会开了又被立刻关掉。 -->
+  <button class="lx-fab" id="lxFab" data-act="lxPanel" data-pp="1"
+          title="灵犀 · 你的随身助手" aria-label="打开灵犀">
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="12" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M6 28 Q6 20 16 20 Q26 20 26 28" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 8 Q10 4 16 4 Q22 4 22 8" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><i class="lx-fab-dot"></i>
+  </button>
+</div>
+
+<div class="mk" id="mask"></div>
+
+<aside class="dw" id="drawer">
+  <div class="dw-h">
+    <b id="dwTitle">—</b>
+    <span class="tg tg-gray" id="dwTag" hidden></span>
+    <button class="dw-x" id="dwClose" title="关闭">✕</button>
+  </div>
+  <div class="dw-b" id="dwBody"></div>
+  <div class="dw-f" id="dwFoot"></div>
+</aside>
+<!-- 患者端手机外框浮层（Rev4）。刻意放在 #main 之外：
+     #main 内的按钮受「每屏主操作 ≤2 / 实心主色 ≤2」两条桌面红线约束，
+     而移动视图的底部 Tab 天然多于 2 个，故不进 #main。 -->
+<div class="mp-w" id="mpWrap" hidden>
+  <div class="mp-ph">
+    <div class="mp-bar">
+      <span class="mp-title" id="mpTitle">患者端</span>
+      <span class="mp-sp"></span>
+      <button class="mp-x" data-act="mpClose" title="关闭" aria-label="关闭患者端">✕</button>
+    </div>
+    <div class="mp-pick" id="mpPick"></div>
+    <div class="mp-bd" id="mpBody"></div>
+    <div class="mp-tb" id="mpTab"></div>
+  </div>
+</div>
+
+
+<div class="md-w" id="modalWrap"><div class="md" id="modalBox"></div></div>
+<div class="pp" id="popover"></div>
+<div class="ts-w" id="toastWrap"></div>
+
+<script>
